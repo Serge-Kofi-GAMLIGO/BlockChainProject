@@ -38,7 +38,10 @@ def test_homepage_dashboard_and_api_serve_live_chain(api_server: str) -> None:
     with urlopen(f"{api_server}/") as response:
         assert response.status == 200
         assert response.url.endswith("/dashboard")
-        homepage = response.read()
+        assert b'id="transaction-filter"' in response.read()
+    with urlopen(f"{api_server}/index.html") as response:
+        assert response.status == 200
+        assert response.url.endswith("/dashboard")
         assert b'id="transaction-filter"' in urlopen(f"{api_server}/dashboard").read()
         assert b'id="mine-mempool"' in urlopen(f"{api_server}/dashboard").read()
         assert b"data-theme=\"dark\"" in urlopen(f"{api_server}/home.css").read()
@@ -162,6 +165,15 @@ def test_nodes_api_includes_live_peer_and_connection(monkeypatch: pytest.MonkeyP
         "target": "http://127.0.0.1:8081",
         "status": "online",
     }]
+
+
+def test_homepage_file_is_removed_and_routes_redirect_to_dashboard(api_server: str) -> None:
+    assert not (blockchain_server.PROJECT_ROOT / "index.html").exists()
+    for path in ("/", "/index.html"):
+        with urlopen(f"{api_server}{path}") as response:
+            assert response.status == 200
+            assert response.url.endswith("/dashboard")
+            assert b'id="transaction-filter"' in response.read()
 
 
 def test_transactions_are_batched_into_one_block_when_mined(api_server: str) -> None:
