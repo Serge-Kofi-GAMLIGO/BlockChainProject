@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Blockchain — Administration STRATE</title>
+    <script>
+      try {
+        const theme = localStorage.getItem("strate-theme");
+        if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css?v=37" />
+  </head>
+  <body data-admin-page="blockchain">
+    <div class="app-shell admin-shell">
+      <main class="main admin-main" data-page-title="Blockchain et blocs">
+        <section class="page-intro">
+          <div class="intro-copy">
+            <div class="title-line"><h1>Blockchain et blocs</h1><span class="page-number">/ REGISTRE</span></div>
+            <p>Consultez les blocs, leurs empreintes et l’intégrité du registre.</p>
+          </div>
+          <div class="admin-page-actions"><button class="wallet-action" id="admin-refresh" type="button">Actualiser</button></div>
+        </section>
+        <p class="interface-feedback" id="admin-feedback" role="status" aria-live="polite"></p>
+        <section class="metrics admin-metrics" aria-label="Statistiques blockchain">
+          <article class="metric"><div class="metric-copy"><span class="metric-label">BLOCS</span><strong id="admin-block-count">—</strong><span>Hauteur du registre</span></div></article>
+          <article class="metric"><div class="metric-copy"><span class="metric-label">TRANSACTIONS</span><strong id="admin-transaction-count">—</strong><span>Confirmées sur la chaîne</span></div></article>
+          <article class="metric"><div class="metric-copy"><span class="metric-label">INTÉGRITÉ</span><strong id="admin-chain-validity" class="admin-state-value" data-state="loading">—</strong><span id="admin-chain-difficulty">Validation en attente</span></div></article>
+        </section>
+        <section class="admin-grid admin-grid-single">
+          <article class="card admin-chain-card">
+            <header class="card-header"><div class="section-title"><span class="section-index">01</span><h2>Blocs</h2><span class="section-meta">ORDRE DÉCROISSANT</span></div></header>
+            <div class="table-scroll">
+              <table class="explorer-table admin-block-table"><thead><tr><th>HAUTEUR</th><th>HASH</th><th>HASH PRÉCÉDENT</th><th>TRANSACTIONS</th><th>HORODATAGE</th><th>DIFFICULTÉ</th><th>INTÉGRITÉ</th></tr></thead><tbody id="admin-block-rows"><tr><td colspan="7">Chargement des blocs…</td></tr></tbody></table>
+            </div>
+            <div class="admin-table-actions"><button class="wallet-action" id="admin-load-more" type="button">Charger les blocs précédents</button></div>
+          </article>
+        </section>
+      </main>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="/admin-shell.js?v=1"></script>
+    <script src="/auth-navigation.js?v=1"></script>
+    <script src="/auth.js?v=1"></script>
+    <script src="/admin-common.js?v=2"></script>
+    <script src="/admin-blockchain.js?v=2"></script>
+  </body>
+</html>

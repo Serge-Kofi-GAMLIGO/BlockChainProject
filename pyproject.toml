@@ -7,7 +7,7 @@ name = "blockchain-finance"
 version = "0.1.0"
 description = "Blockchain orientee finance - bloc, chaine et transactions"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["cryptography>=42"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
@@ -18,4 +18,4 @@ packages = ["blockchain"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-v"
+addopts = "-v --basetemp=.pytest_temp"

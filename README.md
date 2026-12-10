@@ -1,142 +1,148 @@
-# BlockChainProject
+# STRATE
 
-Projet d'école : blockchain orientée finance, écrite en Python.
+STRATE est un projet pédagogique qui met en œuvre une blockchain de démonstration orientée transactions financières. Le dépôt associe un moteur Python, une API HTTP et des interfaces web HTML, CSS et JavaScript.
 
-## Partie 1 — Bloc et chaîne de blocs
+> **Avertissement :** STRATE est un prototype pédagogique. Les soldes et crédits de démonstration n'ont aucune valeur monétaire. N'y utilisez pas de véritables fonds, mots de passe ou portefeuilles personnels, et ne publiez pas le serveur sur Internet.
 
-Implémentation du cœur de la blockchain : la classe **Block** et la classe
-**Blockchain** (bloc genesis, ajout de blocs, vérification d'intégrité).
+## Fonctionnalités
 
-### Installation
+- Chaîne de blocs avec hachage SHA-256, liens entre blocs, preuve de travail et vérification d'intégrité.
+- Portefeuilles navigateur ECDSA P-256 et transactions signées; l'API vérifie les transactions avant leur admission.
+- Mempool, suivi du solde et crédit faucet de démonstration soumis à la limite du serveur.
+- Minage manuel depuis l'administration. Le simulateur ne mine pas automatiquement.
+- Inscription et connexion, comptes SQLite et routes administratives protégées par rôle.
+- Explorateur public et interfaces pour l'utilisateur et l'administration.
+- Configuration de pairs et synchronisation pour les scénarios de démonstration multi-nœuds.
+- Simulateur CLI qui crée des portefeuilles temporaires, signe les messages canoniques et n'accepte qu'un serveur local annonçant son mode isolé.
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-```
+## Architecture
 
-### Utilisation
-
-```python
-from blockchain import Blockchain
-
-blockchain = Blockchain()                       # crée le bloc genesis
-blockchain.add_transaction("0xAlice", "0xBob", 250.0)   # ajoute un bloc
-blockchain.add_block({"type": "audit", "note": "contrôle KYC"})
-
-assert blockchain.is_valid()
-print(len(blockchain.chain))   # 3
-```
-
-### Structure
-
-| Fichier | Rôle | Partie |
-| --- | --- | --- |
-| `blockchain/block.py` | Classe `Block` : `index`, `timestamp`, `data`, `previous_hash`, `hash`, `nonce` | **M1** |
-| `blockchain/blockchain.py` | Classe `Blockchain` : bloc genesis, `add_block`, `add_transaction`, `is_valid`, `validate` | **M1** |
-| `blockchain/hashing.py` | Contenu canonique, SHA-256, vérification de la difficulté | **M2** |
-| `blockchain/mining.py` | Preuve de travail (`mine_block`), mesure du travail cumulé | **M2** |
-| `tests/test_blockchain.py` | Tests pytest : chaîne avec genesis + ajout de bloc, intégrité, sérialisation | **M1** |
-| `tests/test_hashing.py` | Tests pytest : contenu canonique, minage, travail cumulé | **M2** |
-
-### Répartition du groupe
-
-| Membre | Responsabilité | Livrable |
-| --- | --- | --- |
-| **M1** | Bloc & chaîne | Un test qui crée une chaîne avec un Genesis Block et ajoute un bloc |
-| **M2** | Hash, minage & intégrité | Un bloc miné et un test qui détecte une donnée modifiée |
-| **M3** | API & communication | Deux nœuds s'envoient une transaction et un bloc via HTTP |
-| **M4** | Validation & synchronisation | Un nœud reconnecté récupère la chaîne valide la plus avancée |
-| **M5** | Interface & intégration | Une page web affichant les données réelles d'un nœud |
-
-### Points d'intégration fournis par M1
-
-Pour que les autres parties se branchent sans réécrire l'API existante :
-
-- **M2** — `blockchain/hashing.py` et `blockchain/mining.py` sont isolés : M2 peut
-  remplacer la fonction de hachage, l'algorithme de minage ou l'ajustement de
-  la difficulté sans toucher `block.py` ni `blockchain.py`. `Block.compute_hash()`
-  et `Block.meets_difficulty()` délèguent vers ces modules.
-  `mine_block(block, difficulty, hash_fn=...)` accepte une fonction de hachage
-  injectable.
-- **M3** — `Block.from_dict()` / `Blockchain.from_dict()` décodent une chaîne
-  reçue par HTTP. `Blockchain.to_dict()` la sérialise.
-- **M4** — `chain.validate()` retourne la liste des anomalies,
-  `chain.total_work()` le travail cumulé, base de la règle de sélection de la
-  chaîne la plus avancée.
-- **M5** — `chain.to_dict()` expose l'état du nœud : blocs, hash, transactions.
-
-### API publique
-
-| Méthode | Rôle |
+| Chemin | Rôle |
 | --- | --- |
-| `Blockchain()` | Crée la chaîne avec son bloc genesis |
-| `chain.add_block(data)` | Ajoute un bloc, lie son `previous_hash` au dernier bloc |
-| `chain.add_transaction(sender, receiver, amount, currency="EUR")` | Ajoute un bloc contenant une transaction |
-| `chain.is_valid()` | `True` si la chaîne est intègre |
-| `chain.validate()` | Liste des anomalies (vide si la chaîne est intègre) |
-| `block.is_hash_valid()` | Recalcule l'empreinte et la compare à celle stockée |
-| `block.meets_difficulty(d)` | Vérifie la preuve de travail (zéros hex en tête du hash) |
+| `blockchain/block.py`, `blockchain/blockchain.py` | Blocs, chaîne, hachage et intégrité |
+| `blockchain/transactions.py`, `blockchain/consensus.py` | Transactions, validation financière et consensus |
+| `blockchain/server.py` | Serveur HTTP, API, authentification, administration et nœuds |
+| `explorer.html`, `explorer.js` | Explorateur public |
+| `user.html`, `user.js` | Espace portefeuille utilisateur |
+| `admin*.html`, `admin*.js` | Shell et pages d'administration |
+| `simulate_transactions.py` | Générateur CLI de transactions signées |
+| `start_simulation.ps1`, `README_SIMULATION.md` | Démarrage et guide de l'environnement isolé |
+| `tests/` | Tests Python et tests JavaScript ciblés |
 
-### Tests
+### Pages administratives
 
-```bash
-pytest
+Après connexion avec un compte administrateur, les pages disponibles sont :
+
+| URL locale | Contenu |
+| --- | --- |
+| `/admin` | Tableau de bord |
+| `/admin/blockchain` | Blocs et exploration |
+| `/admin/transactions` | Transactions |
+| `/admin/mempool` | Transactions en attente et action de minage manuel |
+| `/admin/validation` | État et validation de la chaîne |
+| `/admin/nodes` | Réseau et supervision des nœuds |
+| `/admin/users` | Consultation des utilisateurs |
+
+L'explorateur public est accessible sans connexion sur `/explorer`. Les accès administratifs sont contrôlés par le serveur; masquer un lien dans l'interface ne remplace pas ces contrôles.
+
+## Installation sous Windows
+
+Depuis PowerShell, placez-vous à la racine du dépôt puis créez l'environnement Python et installez le projet avec ses dépendances de test :
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 ```
 
-Le test livré par le groupe est `test_add_block_to_the_chain` : il crée une
-chaîne avec un bloc genesis puis ajoute un bloc.
+Le projet demande Python 3.10 ou plus récent. La dépendance d'exécution principale est `cryptography`; l'extra `dev` installe `pytest`.
 
-```bash
-pytest tests/test_blockchain.py::test_add_block_to_the_chain
+## Lancer le serveur normal
+
+Dans PowerShell, à la racine du projet :
+
+```powershell
+.\.venv\Scripts\python.exe -m blockchain.server
 ```
 
-### Règle d'intégrité
+Par défaut, le serveur écoute uniquement sur `http://127.0.0.1:8080`. Ouvrez :
 
-Le hash d'un bloc est le SHA-256 de la sérialisation JSON canonique de
-`index`, `timestamp`, `data`, `previous_hash` et `nonce`. La sérialisation est
-canonique (`sort_keys=True`, séparateurs compacts) : l'ordre des clés du
-payload ne change donc pas l'empreinte, et deux nœuds qui construisent le même
-contenu obtiennent le même hash. Les valeurs non JSON standard (objets
-arbitraires, `NaN` ou infinis) sont rejetées au lieu d'être converties.
+- Explorateur : <http://127.0.0.1:8080/explorer>
+- Espace utilisateur : <http://127.0.0.1:8080/user>
+- Administration : <http://127.0.0.1:8080/admin>
 
-La difficulté de preuve de travail est un entier compris entre 0 et 64,
-exprimé en zéros hexadécimaux initiaux. Une difficulté de 0 désactive le
-minage ; les valeurs hors limites et les difficultés non entières sont
-rejetées.
+Le serveur normal utilise par défaut le répertoire local `data/` pour la chaîne, la mempool et la base des comptes. Ces données ne font pas partie du code publié. **Le port 8080 n'est pas le serveur isolé de simulation** : ne dirigez pas le simulateur vers ce port et ne réutilisez pas de données ou de comptes personnels.
 
-Chaque bloc embarque le hash du précédent : modifier un bloc invalide toute la
-chaîne qui le suit, ce que vérifie `Blockchain.is_valid()`.
+## Simulation isolée sur le port 8085
 
-### Points d'extension pour les autres parties du groupe
+La simulation utilise un répertoire distinct, `%LOCALAPPDATA%\STRATE\simulation`, des fichiers séparés pour la chaîne, la mempool et les comptes, et désactive les pairs et l'inscription au coordinateur. Le serveur vérifie cette configuration et refuse une configuration de simulation qui utiliserait le port 8080 ou les données normales.
 
-Ces points sont prévus pour que les autres parties se branchent sans modifier
-l'API existante :
+1. Dans un premier terminal PowerShell, depuis la racine du projet, démarrez l'instance isolée et laissez le terminal ouvert :
 
-- **Minage / preuve de travail (M2)** — `add_block(data, nonce=None, difficulty=None)`
-  et `Blockchain(difficulty=N)`. Le `nonce` fait partie du payload hashé, donc
-  il est couvert par l'empreinte. `meets_difficulty(d)` vérifie que le hash
-  commence par `d` zéros hexadécimaux. L'implémentation du minage est dans
-  `blockchain/mining.py` : `mine_block(block, difficulty, hash_fn=...)`.
-- **Signature (à situer)** — à placer dans `data["signature"]` et non dans le
-  payload hashé, pour ne pas invalider les blocs déjà créés.
-- **Persistance (M3)** — `to_dict()` / `from_dict()` sur `Block` et `Blockchain`.
-- **Rapport d'erreurs (M4/M5)** — `is_valid()` renvoie un booléen, `validate()`
-  renvoie la liste des raisons de l'échec.
+   ```powershell
+   .\start_simulation.ps1
+   ```
 
-## Tableau de bord local
+2. Dans un second terminal, vérifiez le mode avant toute simulation :
 
-L'interface web utilise directement la blockchain Python et ne nécessite aucune
-dépendance supplémentaire. Depuis la racine du projet, démarrez le serveur :
+   ```powershell
+   Invoke-RestMethod 'http://127.0.0.1:8085/api/simulation/status'
+   ```
 
-```bash
-python -m blockchain.server
+   La réponse doit indiquer `simulation : True`. Si le serveur n'est pas accessible ou si ce marqueur manque, ne lancez pas le simulateur.
+
+3. Lancez une simulation, par exemple :
+
+   ```powershell
+   .\.venv\Scripts\python.exe simulate_transactions.py --count 10 --interval 1
+   ```
+
+   Pour l'aide et les options :
+
+   ```powershell
+   .\.venv\Scripts\python.exe simulate_transactions.py --help
+   ```
+
+   Les options disponibles incluent `--count`, `--interval`, `--wallets`, `--amount` et `--base-url`. L'URL par défaut est `http://127.0.0.1:8085`; le client exige une adresse locale, un port autre que 8080 et la confirmation de mode isolé du serveur. Les clés créées par le simulateur restent en mémoire et ne sont pas conservées entre les exécutions.
+
+Pour miner les transactions simulées, connectez-vous à l'administration de **cette instance 8085** et utilisez l'action de minage de `/admin/mempool`. Le simulateur ne lance pas le minage.
+
+Pour obtenir un compte administrateur dans l'instance isolée, créez d'abord un compte de démonstration via `http://127.0.0.1:8085/explorer`, puis utilisez le script avec l'adresse inscrite :
+
+```powershell
+.\start_simulation.ps1 -PromoteAdminEmail 'demo@strate.local'
 ```
 
-Ouvrez ensuite [http://localhost:8080](http://localhost:8080). Le tableau de
-bord affiche la chaîne réelle, son intégrité et les transactions du bloc
-sélectionné. Le formulaire **Nouvelle transaction** ajoute un bloc à la chaîne.
-La chaîne est enregistrée dans `data/blockchain.json` et rechargée au prochain
-démarrage. Le serveur n'écoute que sur la machine locale (`127.0.0.1`) ; pour
-choisir un autre port, définissez la variable d'environnement
-`BLOCKCHAIN_PORT`.
+Remplacez l'adresse par celle du compte créé. Cette opération vise la base de simulation configurée par le script; n'utilisez pas un mot de passe personnel. Le guide [README_SIMULATION.md](README_SIMULATION.md) décrit le processus complet, le financement, les pages et le dépannage.
+
+**Ne confondez pas les deux instances :** 8080 est le serveur normal et 8085 l'environnement isolé du simulateur. Ne changez pas leurs fichiers de données pour les faire pointer l'un vers l'autre.
+
+## Nœuds de démonstration
+
+Le serveur accepte une configuration de pairs par variables d'environnement, notamment `BLOCKCHAIN_HOST`, `BLOCKCHAIN_PORT`, `BLOCKCHAIN_DATA_FILE` et `BLOCKCHAIN_PEERS`. Le script `start_three_nodes.ps1` suppose que les fichiers de données locaux des nœuds existent déjà et qu'un jeton P2P est défini dans l'environnement. Les données locales requises sont ignorées par Git : le script n'est donc pas un initialiseur automatique pour une nouvelle installation.
+
+Les connexions P2P de démonstration ne doivent pas être exposées à un réseau public. Configurez les pairs et le jeton uniquement pour un réseau de test maîtrisé.
+
+## Tests
+
+Depuis la racine du projet :
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Les tests Python couvrent notamment les blocs, le hachage, le consensus, le serveur et le simulateur. Les tests JavaScript ciblés peuvent être lancés si Node.js est installé :
+
+```powershell
+node --test tests\auth-navigation.test.cjs tests\test_auth_navigation.js tests\test_admin_transactions.js tests\test_admin_validation.js
+```
+
+Ces commandes lancent les tests; leur présence ne garantit pas à elle seule que toutes les fonctionnalités ont été validées dans chaque environnement. Consultez le résultat de l'exécution pour connaître les tests réellement réussis.
+
+## Précautions et limites
+
+- Ce projet est une démonstration logicielle, pas une blockchain destinée à gérer des actifs financiers réels.
+- Le crédit faucet et les soldes sont des unités de démonstration soumis aux règles du serveur; ils ne constituent pas des fonds.
+- Le serveur normal écrit des données dans `data/`. Sauvegardez-les avant toute opération de développement qui pourrait les modifier.
+- Les données de simulation persistent sous `%LOCALAPPDATA%\STRATE\simulation`; elles ne sont pas effacées automatiquement.
+- Les entrées historiques sans signature peuvent être conservées pour compatibilité, mais ne sont pas utilisées pour créditer les soldes. Les nouvelles transactions soumises par l'API suivent la validation cryptographique active.
+- Les interfaces et les mécanismes réseau sont fournis pour l'apprentissage et la démonstration. Ne les exposez pas publiquement sans une revue de sécurité et une configuration adaptée.

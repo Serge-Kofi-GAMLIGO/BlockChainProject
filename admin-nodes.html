@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Réseau et nœuds — Administration STRATE</title>
+    <script>
+      try {
+        const theme = localStorage.getItem("strate-theme");
+        if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css?v=37" />
+  </head>
+  <body data-admin-page="nodes">
+    <div class="app-shell admin-shell">
+      <main class="main admin-main" data-page-title="Réseau et nœuds">
+        <section class="page-intro">
+          <div class="intro-copy">
+            <div class="title-line"><h1>Réseau et nœuds</h1><span class="page-number">/ SUPERVISION</span></div>
+            <p>État des nœuds et carte réseau héritée, conservée pour la supervision avancée.</p>
+          </div>
+          <div class="admin-page-actions"><button class="wallet-action" id="admin-refresh" type="button">Actualiser</button></div>
+        </section>
+        <p class="interface-feedback" id="admin-feedback" role="status" aria-live="polite"></p>
+        <section class="admin-grid admin-grid-single admin-node-layout">
+          <article class="card admin-nodes-card">
+            <header class="card-header"><div class="section-title"><span class="section-index">01</span><h2>Nœuds supervisés</h2><span class="section-meta" id="admin-node-count">Chargement…</span></div></header>
+            <div class="admin-node-grid" id="admin-supervised-nodes" aria-live="polite"><p class="admin-node-placeholder">Chargement des nœuds…</p></div>
+          </article>
+          <article class="card admin-nodes-card">
+            <header class="card-header"><div class="section-title"><span class="section-index">02</span><h2>Configuration du nœud local</h2></div></header>
+            <dl class="admin-node-config" id="admin-node-config"><dt>Configuration</dt><dd>Chargement…</dd></dl>
+          </article>
+          <article class="card admin-nodes-card">
+            <header class="card-header"><div class="section-title"><span class="section-index">03</span><h2>Carte réseau et supervision avancée</h2><span class="section-meta">INTERFACE COMPATIBLE</span></div></header>
+            <div class="admin-network-frame-wrap">
+              <iframe id="admin-network-frame" class="admin-network-frame" src="/legacy-dashboard?embed=1" title="Carte et supervision avancée du réseau" loading="lazy"></iframe>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="/admin-shell.js?v=1"></script>
+    <script src="/auth-navigation.js?v=1"></script>
+    <script src="/auth.js?v=1"></script>
+    <script src="/admin-common.js?v=2"></script>
+    <script src="/admin-nodes.js?v=2"></script>
+  </body>
+</html>

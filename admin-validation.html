@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Validation — Administration STRATE</title>
+    <script>
+      try {
+        const theme = localStorage.getItem("strate-theme");
+        if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css?v=37" />
+  </head>
+  <body data-admin-page="validation">
+    <div class="app-shell admin-shell">
+      <main class="main admin-main" data-page-title="Validation">
+        <section class="page-intro">
+          <div class="intro-copy">
+            <div class="title-line"><h1>Validation</h1><span class="page-number">/ CHAÎNE</span></div>
+            <p>État d’intégrité et informations de preuve de travail exposées par le moteur.</p>
+          </div>
+          <div class="admin-page-actions"><button class="wallet-action" id="admin-refresh" type="button">Actualiser</button></div>
+        </section>
+        <p class="interface-feedback" id="admin-feedback" role="status" aria-live="polite"></p>
+        <section class="metrics admin-metrics" aria-label="Résultats de validation">
+          <article class="metric"><div class="metric-copy"><span class="metric-label">ÉTAT DE LA CHAÎNE</span><strong id="admin-validation-kpi" class="admin-state-value" data-state="loading">Chargement…</strong><span>Résultat de la vérification</span></div></article>
+          <article class="metric"><div class="metric-copy"><span class="metric-label">BLOCS</span><strong id="admin-checked-block-count">—</strong><span>Blocs dans le registre</span></div></article>
+          <article class="metric"><div class="metric-copy"><span class="metric-label">ERREURS</span><strong id="admin-validation-error-count">—</strong><span>Erreurs signalées par le serveur</span></div></article>
+        </section>
+        <section class="admin-grid admin-validation-grid">
+          <article class="card admin-validation-card">
+            <header class="card-header"><div class="section-title"><span class="section-index">01</span><h2>Diagnostic du registre</h2><span class="section-meta admin-state-label" id="admin-validation-state" data-state="loading">Chargement…</span></div></header>
+            <dl class="admin-diagnostics" id="admin-validation-details"><dt>Validité de la chaîne</dt><dd>Chargement…</dd></dl>
+          </article>
+          <article class="card admin-validation-card">
+            <header class="card-header"><div class="section-title"><span class="section-index">02</span><h2>Erreurs de validation</h2></div></header>
+            <ul class="admin-validation-errors" id="admin-validation-errors"><li>Chargement…</li></ul>
+          </article>
+        </section>
+      </main>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="/admin-shell.js?v=1"></script>
+    <script src="/auth-navigation.js?v=1"></script>
+    <script src="/auth.js?v=1"></script>
+    <script src="/admin-common.js?v=2"></script>
+    <script src="/admin-validation.js?v=2"></script>
+  </body>
+</html>

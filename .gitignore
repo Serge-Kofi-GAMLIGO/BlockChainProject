@@ -15,6 +15,7 @@ dist/
 
 # Tests
 .pytest_cache/
+.pytest_temp/
 .coverage
 htmlcov/
 .tox/
@@ -26,6 +27,20 @@ htmlcov/
 
 # Environnement
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
 
 # Registre généré localement
 /data/
+
+# Données locales, journaux et sauvegardes
+*.sqlite*
+*.db
+*.mempool.json
+*.log
+/backups/
+/blockchain/*.backup_*

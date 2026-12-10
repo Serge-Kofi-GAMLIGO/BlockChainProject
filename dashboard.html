@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Observatoire du réseau — STRATE</title>
+    <script>
+      try {
+        const theme = localStorage.getItem("strate-theme");
+        if (theme === "dark" || theme === "light") {
+          document.documentElement.dataset.theme = theme;
+        }
+      } catch {
+        // The dashboard still works when browser storage is unavailable.
+      }
+      if (new URLSearchParams(location.search).get("view") === "graph" || location.pathname === "/map") {
+        document.documentElement.dataset.graphView = "true";
+      }
+      if (new URLSearchParams(location.search).get("embed") === "1") {
+        document.documentElement.dataset.adminEmbed = "true";
+      }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css?v=30" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Navigation principale">
+        <a class="brand-mark" href="#" aria-label="STRATE, accueil">
+          <img src="./assets/orbit.svg" alt="" />
+        </a>
+        <nav class="primary-nav">
+          <button class="nav-item is-active" data-nav="Réseau" type="button" aria-current="page">
+            <span class="nav-icon"><img src="./assets/network.svg" alt="" /></span>
+            <span>Réseau</span>
+          </button>
+          <button class="nav-item" data-nav="Chaîne" type="button">
+            <span class="nav-icon"><img src="./assets/boxes.svg" alt="" /></span>
+            <span>Chaîne</span>
+          </button>
+          <button class="nav-item" data-nav="Transactions" type="button">
+            <span class="nav-icon"><img src="./assets/arrowLeftRight.svg" alt="" /></span>
+            <span>Transactions</span>
+          </button>
+          <a class="nav-item" href="/user" data-auth-role="user">
+            <span class="nav-icon"><img src="./assets/boxes.svg" alt="" /></span>
+            <span>Mon espace</span>
+          </a>
+          <a class="nav-item" href="/explorer" aria-label="Ouvrir l’explorateur blockchain">
+            <span class="nav-icon"><img src="./assets/boxes.svg" alt="" /></span>
+            <span>Explorateur</span>
+          </a>
+          <a class="nav-item is-active" href="/admin">
+            <span class="nav-icon"><img src="./assets/settings2.svg" alt="" /></span>
+            <span>Administration</span>
+          </a>
+          <button class="nav-item" data-nav="Mesures" type="button">
+            <span class="nav-icon"><img src="./assets/chartNoAxesCombined.svg" alt="" /></span>
+            <span>Mesures</span>
+          </button>
+        </nav>
+        <div class="sidebar-divider"></div>
+        <button class="settings-button" type="button" aria-label="Paramètres">
+          <img src="./assets/settings2.svg" alt="" />
+        </button>
+        <div class="sidebar-foot">
+          <span>v0.1</span>
+          <span>LAB</span>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="wordmark">STRATE</div>
+          <a class="home-link" href="/admin" aria-label="Retour à l’administration">← Administration</a>
+          <span class="topbar-divider"></span>
+          <button class="lab-select" type="button">
+            <span>Réseau local · P2P</span>
+            <img src="./assets/chevronDown.svg" alt="" />
+          </button>
+          <div class="topbar-spacer"></div>
+          <span class="demo-badge" id="connection-status"><i></i>Connexion au nœud…</span>
+          <span class="public-mode">Nœuds configurés · état en direct</span>
+          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Activer le thème sombre" aria-pressed="false">
+            <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z" /></svg>
+            <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
+          </button>
+          <button class="help-button" type="button" aria-label="Aide">
+            <img src="./assets/circleHelp.svg" alt="" />
+          </button>
+        </header>
+
+        <section class="page-intro">
+          <div class="intro-copy">
+            <div class="title-line">
+              <h1>Carte du réseau</h1>
+              <span class="page-number">/ 01</span>
+            </div>
+            <p>Affichez les nœuds locaux sur une carte géographique et vérifiez leur état.</p>
+          </div>
+          <label class="search-box">
+            <img src="./assets/search.svg" alt="" />
+            <input id="search-input" type="search" placeholder="Adresse, port, nœud ou transaction" />
+            <kbd>⌘ K</kbd>
+          </label>
+          <button class="visibility-button" id="visibility-toggle" type="button" aria-pressed="false">
+            <img src="./assets/eye.svg" alt="" />
+            <span>Afficher les données</span>
+            <span class="visibility-state">Données masquées</span>
+          </button>
+        </section>
+
+        <section class="metrics" aria-label="Indicateurs du réseau P2P">
+          <article class="metric metric-combined" aria-label="État des nœuds">
+            <div class="metric-part">
+              <span class="metric-label" id="metric-blocks-label">NŒUDS CONFIGURÉS</span>
+              <strong id="metric-blocks">—</strong>
+              <span id="metric-blocks-note">Nœud local et pairs</span>
+            </div>
+            <div class="metric-part">
+              <span class="metric-label" id="metric-transactions-label">NŒUDS EN LIGNE</span>
+              <strong id="metric-transactions">—</strong>
+              <span id="metric-transactions-note">Pairs joignables</span>
+            </div>
+          </article>
+          <article class="metric metric-block-count">
+            <div class="metric-copy">
+              <span class="metric-label" id="metric-interval-label">BLOCS DU NŒUD LOCAL</span>
+              <strong id="metric-interval">—</strong>
+              <span id="metric-local-chain-note">Chaîne active</span>
+            </div>
+          </article>
+          <article class="metric latency-metric" aria-label="Qualité de communication entre les nœuds">
+            <div class="latency-heading">
+              <span class="metric-label">Qualité de connexion</span>
+              <strong id="latency-value">—</strong>
+            </div>
+            <div class="latency-content">
+              <svg class="latency-chart" id="latency-chart" viewBox="0 0 220 64" role="img" aria-label="Courbe de qualité de connexion selon les nœuds en ligne">
+                <line x1="0" y1="10" x2="220" y2="10" />
+                <line x1="0" y1="27" x2="220" y2="27" />
+                <line x1="0" y1="44" x2="220" y2="44" />
+                <g data-time-axis aria-hidden="true"></g>
+                <path class="quality-line" data-quality-line />
+                <circle class="quality-point" data-quality-point r="3" display="none" />
+              </svg>
+              <div class="latency-values" id="latency-values" aria-live="polite"></div>
+            </div>
+            <span class="latency-status" id="latency-status">En attente des nœuds</span>
+          </article>
+          <article class="metric metric-last activity-metric">
+            <div class="activity-topline">
+              <strong class="activity-clock" id="activity-clock">--:--</strong>
+              <span class="activity-total" id="activity-total">0 VISITE</span>
+            </div>
+            <div class="activity-days" id="activity-days" role="list" aria-label="Visites locales par jour sur les sept derniers jours"></div>
+            <span hidden id="metric-validity-label"></span>
+            <span hidden id="metric-validity"></span>
+            <span hidden id="metric-validity-note"></span>
+          </article>
+        </section>
+
+        <section class="exploration">
+          <div class="left-column">
+            <article class="card graph-card">
+              <header class="card-header graph-header">
+                <div class="section-title">
+                  <span class="section-index">01</span>
+                  <h2 id="graph-title">Carte des nœuds</h2>
+                  <span class="section-meta" id="node-count">Chargement…</span>
+                </div>
+                <div class="view-switch" role="tablist" aria-label="Mode de visualisation">
+                  <button class="view-tab is-selected" data-view="map" role="tab" aria-selected="true" type="button">Carte</button>
+                  <button class="view-tab" data-view="list" role="tab" aria-selected="false" type="button">Liste</button>
+                </div>
+              </header>
+              <div class="graph-toolbar">
+                <span class="graph-node-status" id="graph-filter-count">Chargement des nœuds…</span>
+                <div class="graph-toolbar-actions">
+                  <span class="sort-label">NŒUDS LOCAUX</span>
+                  <button id="back-to-nodes" class="map-locate-trigger" type="button" hidden>Retour aux nœuds</button>
+                  <button id="map-locate" class="map-locate-trigger" type="button">Ma position</button>
+                </div>
+              </div>
+
+              <div class="graph-viewport" id="graph-viewport">
+                <div class="graph-stage-frame" id="graph-stage-frame">
+                  <div class="graph-stage" id="graph-stage">
+                    <div class="map-caption">
+                      <span class="graph-kicker">CARTE GÉOGRAPHIQUE / NŒUDS LOCAUX</span>
+                      <span class="map-status" id="map-status">Localisation non partagée</span>
+                    </div>
+                    <div class="geo-map" id="geo-map" aria-label="Carte géographique des nœuds locaux">
+                      <div class="geo-map-tiles" id="geo-map-tiles" aria-hidden="true"></div>
+                      <div class="geo-map-placeholder" id="geo-map-placeholder">
+                        <strong>Affichez les nœuds près de vous</strong>
+                        <span>Votre position n’est demandée qu’après votre accord.</span>
+                      </div>
+                      <svg class="geo-map-leaders" id="geo-map-leaders" aria-hidden="true"></svg>
+                      <div class="geo-map-markers" id="geo-map-markers"></div>
+                      <div class="geo-map-unlocated" id="geo-map-unlocated" hidden></div>
+                      <a class="geo-map-attribution" id="geo-map-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" hidden>© OpenStreetMap contributors</a>
+                      <div class="geo-map-message" id="geo-map-message" role="status" aria-live="polite">La carte géographique est en attente de votre autorisation.</div>
+                      <section class="block-topology" id="block-topology" aria-label="Chaîne de blocs" aria-live="polite" hidden>
+                        <div class="block-topology-canvas" id="block-topology-canvas">
+                          <svg class="block-topology-links" id="block-topology-links" aria-hidden="true"></svg>
+                          <div class="block-topology-nodes" id="block-topology-nodes"></div>
+                        </div>
+                      </section>
+                    </div>
+
+                    <div class="zoom-controls" aria-label="Contrôles de cadrage">
+                      <button id="zoom-out" type="button" aria-label="Dézoomer"><img src="./assets/minus.svg" alt="" /></button>
+                      <button id="zoom-in" type="button" aria-label="Zoomer"><img src="./assets/plus.svg" alt="" /></button>
+                      <button id="zoom-reset" type="button" aria-label="Réinitialiser le cadrage"><img src="./assets/scan.svg" alt="" /></button>
+                      <a class="graph-open-tab" href="/legacy-dashboard?view=graph" target="_blank" rel="noopener" aria-label="Ouvrir la carte en plein écran dans un nouvel onglet" title="Ouvrir la carte en plein écran"><img src="./assets/arrowUpRight.svg" alt="" /></a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <footer class="graph-legend" id="graph-legend">
+                <div class="legend-items" id="graph-legend-items">
+                  <span><i class="dot dot-online"></i>Nœud en ligne</span>
+                  <span><i class="dot dot-offline"></i>Nœud hors ligne</span>
+                  <span><i class="legend-line"></i>Position commune au PC</span>
+                </div>
+                <span class="scale-label" id="scale-label">ZOOM · 15</span>
+              </footer>
+              <div class="alternate-view" id="alternate-view" hidden></div>
+            </article>
+
+            <article class="card transaction-card" data-motion-node="943:3283">
+              <header class="card-header transaction-header">
+                <div class="section-title">
+                  <span class="section-index">02</span>
+                  <h2>Historique des opérations</h2>
+                  <span class="section-meta"><span id="block-transaction-count">0 opération</span> · <span id="mempool-status">0 en attente</span></span>
+                </div>
+                <div class="table-actions">
+                  <button class="mine-mempool-button" id="mine-mempool" type="button" disabled>Miner la mempool (0)</button>
+                  <label class="table-filter" for="transaction-filter">
+                    <img src="./assets/listFilter.svg" alt="" />
+                    <select id="transaction-filter" aria-label="Filtrer par type d'échange">
+                      <option value="all">Tous les types</option>
+                      <option value="node_created">Création d’un nœud</option>
+                      <option value="genesis">Création du registre</option>
+                      <option value="transfer">Transfert</option>
+                      <option value="payment">Paiement</option>
+                      <option value="refund">Remboursement</option>
+                      <option value="deposit">Dépôt</option>
+                      <option value="withdrawal">Retrait</option>
+                      <option value="other">Autres données</option>
+                    </select>
+                    <img src="./assets/chevronDown1.svg" alt="" />
+                  </label>
+                  <button class="icon-button" id="export-transactions" type="button" aria-label="Télécharger les transactions">
+                    <img src="./assets/download.svg" alt="" />
+                  </button>
+                </div>
+              </header>
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>BLOC</th>
+                      <th>DATE / HEURE</th>
+                      <th>TYPE D’OPÉRATION</th>
+                      <th>DESCRIPTION</th>
+                      <th>DEPUIS</th>
+                      <th>VERS</th>
+                      <th>MONTANT</th>
+                      <th>ÉTAT</th>
+                    </tr>
+                  </thead>
+                  <tbody id="transaction-rows"></tbody>
+                </table>
+              </div>
+              <footer class="table-footer">
+                <span id="transaction-count">En attente du nœud</span>
+                <span id="transaction-source">DONNÉES DU REGISTRE LOCAL</span>
+              </footer>
+            </article>
+          </div>
+
+          <aside class="card inspector" data-motion-node="943:3365" aria-label="Inspecteur de nœud">
+            <header class="inspector-header">
+              <div><img src="./assets/panelRight.svg" alt="" /><h2 id="inspector-title">Inspecteur de nœud</h2></div>
+              <button class="icon-button" type="button" aria-label="Plus d'options"><img src="./assets/ellipsis.svg" alt="" /></button>
+            </header>
+            <div class="selected-block">
+              <span class="eyebrow" id="inspector-eyebrow">NŒUD SÉLECTIONNÉ</span>
+              <div class="selected-title">
+                <h3 id="inspector-alias">—</h3>
+                <span class="validated-pill"><img src="./assets/check.svg" alt="" />En attente</span>
+              </div>
+              <p id="inspector-summary">Sélectionnez un nœud pour consulter son état et ses connexions.</p>
+            </div>
+            <div class="inspector-tabs" role="tablist" aria-label="Détails du nœud">
+              <button class="inspector-tab is-active" data-panel="details" role="tab" aria-selected="true" type="button">Détails</button>
+              <button class="inspector-tab" data-panel="links" role="tab" aria-selected="false" type="button">Connexions</button>
+              <button class="inspector-tab" data-panel="raw" role="tab" aria-selected="false" type="button">Réponse JSON</button>
+            </div>
+            <div class="inspector-content" id="inspector-content"></div>
+            <div class="simulation-note">
+              <div><img src="./assets/flaskConical.svg" alt="" /><strong id="validation-title">État du réseau</strong></div>
+              <p id="validation-note">En attente des informations sur les nœuds configurés.</p>
+            </div>
+          </aside>
+        </section>
+      </main>
+    </div>
+    <dialog class="location-dialog" id="map-consent-dialog" aria-labelledby="map-consent-title">
+      <form id="map-consent-form">
+        <span class="eyebrow">CARTE GÉOGRAPHIQUE</span>
+        <h2 id="map-consent-title">Afficher la carte à votre position ?</h2>
+        <p>
+          Votre navigateur demandera l’accès à votre position. Pour dessiner la carte, des tuiles seront ensuite chargées depuis OpenStreetMap. Ce service pourra voir votre adresse IP, l’origine de ce site et les zones de carte consultées. Aucune donnée de la blockchain ne lui sera envoyée. Votre position ne sera pas enregistrée par cette page.
+        </p>
+        <label class="map-consent-check">
+          <input id="map-consent-checkbox" type="checkbox" required />
+          <span>
+            J’accepte de charger les tuiles OpenStreetMap et comprends que le service voit mon adresse IP, l’origine du site et les zones demandées.
+          </span>
+        </label>
+        <footer>
+          <button class="cancel-button" id="cancel-map-consent" type="button">Annuler</button>
+          <button class="new-transaction-button" id="confirm-map-consent" type="submit" disabled>Continuer</button>
+        </footer>
+      </form>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="./assets/figma-motion.js"></script>
+    <script src="./app.js?v=30"></script>
+  </body>
+</html>

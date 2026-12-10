@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="line" x1="120" y1="110" x2="520" y2="260" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#647C48"/>
+      <stop offset=".52" stop-color="#C4F36A"/>
+      <stop offset="1" stop-color="#58734A"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(0 125 -190 0 320 178)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C4F36A" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#C4F36A" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="80" y="58" width="480" height="252" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <ellipse cx="320" cy="180" fill="url(#glow)" rx="225" ry="157"/>
+  <g opacity=".35" stroke="#718064" stroke-dasharray="3 7">
+    <path d="M92 180h456"/>
+    <path d="M320 58v244"/>
+  </g>
+  <ellipse cx="320" cy="184" fill="#C4F36A" opacity=".12" rx="184" ry="30" filter="url(#shadow)"/>
+  <path d="M139 185h108m146 0h108" stroke="url(#line)" stroke-width="1.5"/>
+  <path d="m237 181 10 4-10 4m156-8-10 4 10 4" stroke="#C4F36A" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M276 91h88l42 42v92l-42 42h-88l-42-42v-92l42-42Z" fill="#151B13" stroke="#526448"/>
+  <path d="M292 108h56l27 27v50l-27 27h-56l-27-27v-50l27-27Z" fill="#1B2516" stroke="#88A95F"/>
+  <path d="M305 130h30v30h-30z" fill="#C4F36A" fill-opacity=".09" stroke="#C4F36A" stroke-width="1.5"/>
+  <path d="M313 139h14v14h-14z" stroke="#C4F36A" stroke-width="1.5"/>
+  <path d="M320 132v-9m0 54v-9m24-24h-9m-30 0h-9m32 3 8-8m-33 33-7 7m32 0 8 8m-33-33-7-8" stroke="#C4F36A" stroke-linecap="round"/>
+  <rect x="76" y="156" width="62" height="56" rx="5" fill="#121712" stroke="#48563D"/>
+  <rect x="502" y="156" width="62" height="56" rx="5" fill="#121712" stroke="#48563D"/>
+  <path d="M90 173h34m-34 9h23m-23 9h29" stroke="#75896A" stroke-linecap="round"/>
+  <path d="M516 173h34m-34 9h23m-23 9h29" stroke="#75896A" stroke-linecap="round"/>
+  <circle cx="112" cy="147" r="3" fill="#C4F36A"/>
+  <circle cx="528" cy="147" r="3" fill="#C4F36A"/>
+  <circle cx="320" cy="78" r="3" fill="#C4F36A"/>
+  <circle cx="320" cy="279" r="3" fill="#C4F36A"/>
+  <path d="M320 91V78m0 201v-13" stroke="#62744F" stroke-dasharray="2 5"/>
+  <text x="84" y="237" fill="#778272" font-family="monospace" font-size="9" letter-spacing="1.8">BLOCK 01</text>
+  <text x="510" y="237" fill="#778272" font-family="monospace" font-size="9" letter-spacing="1.8">BLOCK 02</text>
+  <text x="294" y="246" fill="#C4F36A" font-family="monospace" font-size="9" letter-spacing="2">SHA-256</text>
+</svg>

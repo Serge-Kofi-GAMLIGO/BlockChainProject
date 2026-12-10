@@ -28,6 +28,11 @@ from .mining import mine_block
 
 __all__ = ["Blockchain", "GENESIS_DATA", "GENESIS_PREVIOUS_HASH", "GENESIS_TIMESTAMP"]
 
+TRANSACTION_OPERATIONS = frozenset(
+    {"transfer", "payment", "refund", "deposit", "withdrawal"}
+)
+MAX_ADAPTIVE_DIFFICULTY = 4
+
 # Horodatage fixe du bloc genesis : il rend le bloc genesis déterministe,
 # c'est-à-dire identique sur tous les nouds du réseau.
 GENESIS_TIMESTAMP = 1_700_000_000.0
@@ -56,7 +61,10 @@ class Blockchain:
     """
 
     def __init__(self, difficulty: int = 0) -> None:
+        if type(difficulty) is not int or not 0 <= difficulty <= 64:
+            raise ValueError("La difficulté doit être un entier compris entre 0 et 64.")
         self.difficulty = difficulty
+        self.difficulty_schedule: list[tuple[int, int]] = [(1, difficulty)]
         self.chain: list[Block] = [self.create_genesis_block()]
 
     # ------------------------------------------------------------------
@@ -79,6 +87,35 @@ class Blockchain:
     def last_block(self) -> Block:
         """Retourne le dernier bloc de la chaîne (lève IndexError si vide)."""
         return self.chain[-1]
+
+    def difficulty_for_height(
+        self, height: int, data: Mapping[str, Any] | None = None
+    ) -> int:
+        """Calcule la difficulté d'un bloc selon sa hauteur et son nombre de transactions."""
+        if type(height) is not int or height < 0:
+            raise ValueError("La hauteur du bloc doit être un entier positif.")
+        if height == 0:
+            return 0
+
+        base_difficulty = next(
+            (
+                difficulty
+                for activation_height, difficulty in reversed(self.difficulty_schedule)
+                if height >= activation_height
+            ),
+            self.difficulty,
+        )
+        transaction_count = 0
+        if data and data.get("type") == "transaction":
+            transaction_count = 1
+        elif data and isinstance(data.get("transactions"), list):
+            transaction_count = len(data["transactions"])
+
+        increase = max(0, transaction_count - 1)
+        return min(
+            base_difficulty + increase,
+            max(base_difficulty, MAX_ADAPTIVE_DIFFICULTY),
+        )
 
     def __len__(self) -> int:
         return len(self.chain)
@@ -116,9 +153,12 @@ class Blockchain:
         if not isinstance(data, dict):
             raise ValueError("Les données d'un bloc doivent être un dictionnaire.")
 
-        required_difficulty = self.difficulty if difficulty is None else difficulty
-
         last_block = self.last_block
+        required_difficulty = (
+            self.difficulty_for_height(last_block.index + 1, data)
+            if difficulty is None
+            else difficulty
+        )
 
         block = Block(
             index=last_block.index + 1,
@@ -153,6 +193,7 @@ class Blockchain:
         receiver: str,
         amount: float,
         currency: str = "EUR",
+        operation: str = "transfer",
     ) -> Block:
         """Ajoute un bloc contenant une transaction financière.
 
@@ -166,6 +207,9 @@ class Blockchain:
             Montant transféré (doit être strictement positif).
         currency : str
             Devise du transfert, ``EUR`` par défaut.
+        operation : str
+            Nature de l'échange : transfert, paiement, remboursement, dépôt
+            ou retrait.
 
         Raises
         ------
@@ -176,9 +220,12 @@ class Blockchain:
             raise ValueError("Le montant d'une transaction doit être strictement positif.")
         if not sender:
             raise ValueError("L'expéditeur d'une transaction est obligatoire.")
+        if not isinstance(operation, str) or operation not in TRANSACTION_OPERATIONS:
+            raise ValueError("Le type d'échange n'est pas pris en charge.")
 
         data = {
             "type": "transaction",
+            "operation": operation,
             "sender": sender,
             "receiver": receiver,
             "amount": amount,
@@ -239,11 +286,21 @@ class Blockchain:
                 problems.append(
                     f"L'empreinte du bloc {position} ne correspond pas à son contenu."
                 )
-            if not following.meets_difficulty(self.difficulty):
+            required_difficulty = self.difficulty_for_height(
+                following.index, following.data
+            )
+            if not following.meets_difficulty(required_difficulty):
                 problems.append(
                     f"Le bloc {position} ne satisfait pas la difficulté "
-                    f"{self.difficulty}."
+                    f"{required_difficulty}."
                 )
+
+        try:
+            from .transactions import replay_balances
+
+            replay_balances(self.chain)
+        except (ValueError, TypeError) as error:
+            problems.append(f"Le registre financier est invalide : {error}")
 
         return problems
 
@@ -257,11 +314,40 @@ class Blockchain:
         """
         from .mining import work_of
 
-        return sum(work_of(block, self.difficulty) for block in self.chain)
+        return sum(
+            work_of(
+                block,
+                self.difficulty_for_height(block.index, block.data),
+            )
+            for block in self.chain
+        )
+
+    def set_difficulty(self, difficulty: int) -> None:
+        """Applique une nouvelle difficulté de base au prochain bloc, sans réécrire l'historique."""
+        if type(difficulty) is not int or not 0 <= difficulty <= 64:
+            raise ValueError("La difficulté doit être un entier compris entre 0 et 64.")
+        if difficulty == self.difficulty:
+            return
+
+        activation_height = self.last_block.index + 1
+        schedule = list(self.difficulty_schedule)
+        if schedule and schedule[-1][0] == activation_height:
+            schedule.pop()
+        if not schedule or schedule[-1][1] != difficulty:
+            schedule.append((activation_height, difficulty))
+        self.difficulty_schedule = schedule
+        self.difficulty = difficulty
 
     def to_dict(self) -> dict[str, Any]:
         """Sérialise la chaîne complète."""
-        return {"chain": [block.to_dict() for block in self.chain]}
+        return {
+            "chain": [block.to_dict() for block in self.chain],
+            "difficulty": self.difficulty,
+            "difficulty_schedule": [
+                {"from_height": height, "difficulty": value}
+                for height, value in self.difficulty_schedule
+            ],
+        }
 
     @classmethod
     def from_dict(cls, chain: Mapping[str, Any]) -> "Blockchain":
@@ -271,7 +357,31 @@ class Blockchain:
         reçue par HTTP. Les blocs sont reconstruits sans recalculer leur
         empreinte : la validation se fait ensuite via :meth:`validate`.
         """
-        blockchain = cls()
+        difficulty = chain.get("difficulty", 0)
+        blockchain = cls(difficulty=difficulty)
+        serialized_schedule = chain.get("difficulty_schedule")
+        if serialized_schedule is not None:
+            if not isinstance(serialized_schedule, list) or not serialized_schedule:
+                raise ValueError("Le calendrier des difficultés est invalide.")
+            schedule: list[tuple[int, int]] = []
+            for rule in serialized_schedule:
+                if not isinstance(rule, Mapping):
+                    raise ValueError("Une règle du calendrier des difficultés est invalide.")
+                height = rule.get("from_height")
+                rule_difficulty = rule.get("difficulty")
+                if (
+                    type(height) is not int
+                    or height < 1
+                    or type(rule_difficulty) is not int
+                    or not 0 <= rule_difficulty <= 64
+                ):
+                    raise ValueError("Une règle du calendrier des difficultés est invalide.")
+                if schedule and height <= schedule[-1][0]:
+                    raise ValueError("Le calendrier des difficultés doit être croissant.")
+                schedule.append((height, rule_difficulty))
+            if schedule[0][0] != 1 or schedule[-1][1] != difficulty:
+                raise ValueError("Le calendrier des difficultés ne correspond pas à la chaîne.")
+            blockchain.difficulty_schedule = schedule
         blockchain.chain = [Block.from_dict(block) for block in chain["chain"]]
         return blockchain
 

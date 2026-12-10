@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Mon espace — STRATE</title>
+    <script>
+      try {
+        const theme = localStorage.getItem("strate-theme");
+        if (theme === "dark" || theme === "light") {
+          document.documentElement.dataset.theme = theme;
+        }
+      } catch {
+        // The page remains usable when browser storage is unavailable.
+      }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css?v=35" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Navigation principale">
+        <a class="brand-mark" href="/explorer" aria-label="STRATE, explorateur">
+          <img src="/assets/orbit.svg" alt="" />
+        </a>
+        <nav class="primary-nav">
+          <a class="nav-item" href="/explorer">
+            <span class="nav-icon"><img src="/assets/boxes.svg" alt="" /></span>
+            <span>Explorateur</span>
+          </a>
+          <a class="nav-item is-active" href="/user" data-auth-role="user" aria-current="page">
+            <span class="nav-icon"><img src="/assets/network.svg" alt="" /></span>
+            <span>Mon espace</span>
+          </a>
+          <a class="nav-item" href="/admin" data-auth-role="admin" hidden>
+            <span class="nav-icon"><img src="/assets/settings2.svg" alt="" /></span>
+            <span>Administration</span>
+          </a>
+        </nav>
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-foot"><span>v0.1</span><span>PORTEFEUILLE</span></div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="wordmark">STRATE</div>
+          <a class="home-link" href="/explorer">← Explorateur</a>
+          <span class="topbar-divider"></span>
+          <span class="lab-select">Espace utilisateur</span>
+          <div class="topbar-spacer"></div>
+          <span class="public-mode" id="user-account-email">Chargement du compte…</span>
+          <button class="account-button" id="account-button" type="button">Connexion</button>
+          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Activer le thème sombre" aria-pressed="false">
+            <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z" /></svg>
+            <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
+          </button>
+        </header>
+
+        <section class="page-intro">
+          <div class="intro-copy">
+            <div class="title-line"><h1>Mon espace</h1><span class="page-number">/ PERSONNEL</span></div>
+            <p>Consultez votre portefeuille et gérez vos opérations signées dans ce navigateur.</p>
+          </div>
+        </section>
+
+        <p class="interface-feedback" id="user-feedback" role="status" aria-live="polite"></p>
+
+        <section class="metrics user-metrics" aria-label="Résumé personnel">
+          <article class="metric">
+            <div class="metric-copy"><span class="metric-label">SOLDE EUR</span><strong id="user-balance">—</strong><span>Solde confirmé et en attente</span></div>
+          </article>
+          <article class="metric">
+            <div class="metric-copy"><span class="metric-label">OPÉRATIONS</span><strong id="user-tx-count">—</strong><span id="user-tx-status">Confirmées et en attente</span></div>
+          </article>
+          <article class="metric">
+            <div class="metric-copy"><span class="metric-label">EN ATTENTE</span><strong id="user-pending-count">—</strong><span>Transactions dans la mempool</span></div>
+          </article>
+        </section>
+
+        <section class="user-workspace" id="user-workspace">
+          <article class="card user-wallet-card">
+            <header class="card-header">
+              <div class="section-title"><span class="section-index">01</span><h2>Mon portefeuille</h2><span class="section-meta" id="wallet-verification">VÉRIFICATION EN ATTENTE</span></div>
+            </header>
+            <div class="user-wallet-content">
+              <div class="wallet-summary">
+                <p id="wallet-state">Chargement des informations du compte…</p>
+                <div class="user-action-row">
+                  <button class="wallet-action" id="unlock-wallet" type="button" disabled>Déverrouiller pour signer</button>
+                </div>
+              </div>
+              <div class="user-wallet-actions">
+                <button class="wallet-action wallet-action-primary" id="create-wallet" type="button" disabled>Créer un portefeuille</button>
+                <label class="wallet-action wallet-import-label">Restaurer une sauvegarde<input id="wallet-import" type="file" accept="application/json,.json" disabled /></label>
+                <button class="wallet-action" id="export-wallet" type="button" disabled>Télécharger une sauvegarde chiffrée</button>
+              </div>
+            </div>
+            <p class="wallet-security-note">La clé privée est conservée et utilisée uniquement dans ce navigateur. Elle n’est pas envoyée au serveur.</p>
+          </article>
+
+          <article class="card user-receive-card">
+            <header class="card-header">
+              <div class="section-title"><span class="section-index">02</span><h2>Recevoir des fonds</h2></div>
+            </header>
+            <div class="user-receive-content">
+              <p>Partagez cette adresse publique pour recevoir des fonds. Vérifiez l’adresse auprès de l’expéditeur avant tout transfert.</p>
+              <code class="wallet-address" id="user-wallet-address">Aucun portefeuille associé</code>
+              <button class="wallet-action" id="copy-wallet" type="button" disabled>Copier l’adresse</button>
+            </div>
+          </article>
+
+          <article class="card user-send-card">
+            <header class="card-header">
+              <div class="section-title"><span class="section-index">03</span><h2>Envoyer des fonds</h2></div>
+              <button class="wallet-action" id="faucet-credit" type="button" disabled>Crédit de démonstration · 100 EUR</button>
+            </header>
+            <form id="send-form" class="user-send-form">
+              <label>Adresse du destinataire<input name="receiver" required maxlength="200" pattern="[0-9a-fA-F]{64}" title="Saisissez une adresse publique de 64 caractères hexadécimaux." autocomplete="off" /></label>
+              <label>Type d’opération
+                <select name="operation" required>
+                  <option value="transfer">Transfert</option>
+                  <option value="payment">Paiement</option>
+                  <option value="refund">Remboursement</option>
+                  <option value="deposit">Dépôt</option>
+                  <option value="withdrawal">Retrait</option>
+                </select>
+              </label>
+              <div class="transaction-fields">
+                <label>Montant<input name="amount" type="number" min="0.01" max="1000000000000" step="0.01" required /></label>
+                <label>Devise<input name="currency" value="EUR" maxlength="12" required /></label>
+              </div>
+              <p>La transaction est préparée par le serveur puis signée localement avec votre portefeuille.</p>
+              <button class="new-transaction-button" id="send-submit" type="submit" disabled>Vérifier et envoyer</button>
+            </form>
+          </article>
+
+          <article class="card personal-history">
+            <header class="card-header">
+              <div class="section-title"><span class="section-index">04</span><h2>Mon historique</h2><span class="section-meta" id="history-count">Chargement…</span></div>
+            </header>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>DATE / HEURE</th><th>SENS</th><th>TYPE</th><th>INTERLOCUTEUR</th><th>MONTANT</th><th>ÉTAT</th><th>DÉTAILS</th></tr></thead>
+                <tbody id="history-rows"><tr><td colspan="7">Chargement de votre historique…</td></tr></tbody>
+              </table>
+            </div>
+            <footer class="table-footer"><span id="history-note">Les données affichées sont associées au portefeuille de votre session.</span><button class="account-mode-toggle" id="history-more" type="button" hidden>Charger la suite</button></footer>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <dialog class="account-dialog" id="wallet-unlock-dialog" aria-labelledby="wallet-unlock-title">
+      <form id="wallet-unlock-form">
+        <span class="eyebrow">PORTEFEUILLE LOCAL</span>
+        <h2 id="wallet-unlock-title">Déverrouiller le portefeuille</h2>
+        <p>Confirmez votre mot de passe de compte. Il est utilisé localement pour ouvrir votre coffre chiffré.</p>
+        <label>Mot de passe du compte<input name="password" type="password" autocomplete="current-password" minlength="10" required /></label>
+        <p class="account-error" id="wallet-unlock-error" role="alert"></p>
+        <button class="new-transaction-button" type="submit">Continuer</button>
+        <button class="account-mode-toggle" id="wallet-unlock-cancel" type="button">Annuler</button>
+      </form>
+    </dialog>
+
+    <dialog class="account-dialog" id="wallet-backup-dialog" aria-labelledby="wallet-backup-title">
+      <form id="wallet-backup-form">
+        <span class="eyebrow">SAUVEGARDE DU PORTEFEUILLE</span>
+        <h2 id="wallet-backup-title">Chiffrer la sauvegarde</h2>
+        <p id="wallet-backup-copy"></p>
+        <label>Mot de passe de sauvegarde<input id="backup-password" type="password" autocomplete="new-password" required /></label>
+        <label id="backup-confirm-label">Confirmer le mot de passe<input id="backup-confirm" type="password" autocomplete="new-password" /></label>
+        <p class="account-error" id="backup-error" role="alert"></p>
+        <button class="new-transaction-button" type="submit">Continuer</button>
+        <button class="account-mode-toggle" id="backup-cancel" type="button">Annuler</button>
+      </form>
+    </dialog>
+
+    <dialog class="transaction-dialog personal-transaction-dialog" id="transaction-details-dialog" aria-labelledby="transaction-details-title">
+      <form method="dialog">
+        <header><div><span class="eyebrow">HISTORIQUE PERSONNEL</span><h2 id="transaction-details-title">Détail de l’opération</h2></div><button class="icon-button" type="submit" aria-label="Fermer">×</button></header>
+        <dl class="personal-transaction-details" id="transaction-details"></dl>
+        <footer><button class="new-transaction-button" type="submit">Fermer</button></footer>
+      </form>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="/auth-navigation.js?v=1"></script>
+    <script src="/auth.js?v=1"></script>
+    <script src="/user.js?v=1"></script>
+  </body>
+</html>

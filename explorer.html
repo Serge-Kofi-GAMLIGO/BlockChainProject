@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Explorateur blockchain — STRATE</title>
+    <script>
+      try {
+        const theme = localStorage.getItem("strate-theme");
+        if (theme === "dark" || theme === "light") {
+          document.documentElement.dataset.theme = theme;
+        }
+      } catch {
+        // The explorer remains available when browser storage is disabled.
+      }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css?v=34" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Navigation principale">
+        <a class="brand-mark" href="/explorer" aria-label="STRATE, explorateur">
+          <img src="/assets/orbit.svg" alt="" />
+        </a>
+        <nav class="primary-nav">
+          <a class="nav-item is-active" href="/explorer" aria-current="page">
+            <span class="nav-icon"><img src="/assets/boxes.svg" alt="" /></span>
+            <span>Explorateur</span>
+          </a>
+          <a class="nav-item" href="/user" data-auth-role="user" hidden>
+            <span class="nav-icon"><img src="/assets/network.svg" alt="" /></span>
+            <span>Mon espace</span>
+          </a>
+          <a class="nav-item" href="/admin" data-auth-role="admin" hidden>
+            <span class="nav-icon"><img src="/assets/settings2.svg" alt="" /></span>
+            <span>Administration</span>
+          </a>
+        </nav>
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-foot">
+          <span>v0.1</span>
+          <span>PUBLIC</span>
+        </div>
+      </aside>
+
+      <main class="main explorer-main">
+        <header class="topbar">
+          <div class="wordmark">STRATE</div>
+          <a class="home-link" href="/explorer">← Accueil</a>
+          <span class="topbar-divider"></span>
+          <span class="lab-select">Explorateur public</span>
+          <div class="topbar-spacer"></div>
+          <span class="public-mode">CONSULTATION PUBLIQUE · SANS CONNEXION</span>
+          <button class="account-button" id="account-button" type="button">Connexion</button>
+          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Activer le thème sombre" aria-pressed="false">
+            <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z" /></svg>
+            <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
+          </button>
+        </header>
+
+        <section class="page-intro explorer-page-intro">
+          <div class="intro-copy">
+            <div class="title-line">
+              <h1>Explorer la chaîne</h1>
+              <span class="page-number">/ PUBLIC</span>
+            </div>
+            <p>Consultez les blocs, les transactions publiques et l’intégrité du registre.</p>
+          </div>
+          <form class="search-box explorer-search" id="explorer-search-form" role="search">
+            <img src="/assets/search.svg" alt="" />
+            <input id="explorer-query" type="search" maxlength="256" placeholder="N° de bloc, hash ou identifiant de transaction" aria-label="Rechercher un bloc ou une transaction" />
+            <button class="explorer-search-submit" type="submit">Rechercher</button>
+          </form>
+        </section>
+
+        <p class="explorer-feedback" id="explorer-feedback" role="status" aria-live="polite" hidden></p>
+        <section class="explorer-search-results card" id="explorer-search-results" aria-label="Résultats de recherche" hidden>
+          <header class="card-header">
+            <div class="section-title"><span class="section-index">↳</span><h2>Résultats</h2></div>
+            <button class="explorer-text-button" id="close-search-results" type="button">Fermer</button>
+          </header>
+          <div class="explorer-result-list" id="explorer-result-list"></div>
+        </section>
+
+        <section class="metrics explorer-metrics" aria-label="Statistiques blockchain">
+          <article class="metric">
+            <div class="metric-copy">
+              <span class="metric-label">BLOCS</span>
+              <strong id="explorer-block-count">—</strong>
+              <span>Blocs inscrits dans la chaîne</span>
+            </div>
+          </article>
+          <article class="metric">
+            <div class="metric-copy">
+              <span class="metric-label">TRANSACTIONS</span>
+              <strong id="explorer-transaction-count">—</strong>
+              <span>Transactions dans les blocs</span>
+            </div>
+          </article>
+          <article class="metric">
+            <div class="metric-copy">
+              <span class="metric-label">DERNIER BLOC</span>
+              <strong id="explorer-latest-block">—</strong>
+              <span id="explorer-latest-hash">Empreinte indisponible</span>
+            </div>
+          </article>
+          <article class="metric explorer-validity-metric">
+            <div class="metric-copy">
+              <span class="metric-label">INTÉGRITÉ</span>
+              <strong id="explorer-chain-status">—</strong>
+              <span id="explorer-chain-difficulty">Validation en attente</span>
+            </div>
+          </article>
+        </section>
+
+        <section class="exploration explorer-layout" id="explorer-overview">
+          <div class="left-column">
+            <article class="card">
+              <header class="card-header">
+                <div class="section-title">
+                  <span class="section-index">01</span>
+                  <h2>Blocs récents</h2>
+                  <span class="section-meta" id="explorer-blocks-meta">Chargement…</span>
+                </div>
+              </header>
+              <div class="table-scroll">
+                <table class="explorer-table">
+                  <thead>
+                    <tr><th>HAUTEUR</th><th>HASH DU BLOC</th><th>HASH PRÉCÉDENT</th><th>TX</th><th>NONCE</th><th>DIFFICULTÉ</th></tr>
+                  </thead>
+                  <tbody id="explorer-block-rows"><tr><td colspan="6">Chargement des blocs…</td></tr></tbody>
+                </table>
+              </div>
+              <footer class="table-footer">
+                <span>Empreintes publiques · validation à la demande</span>
+                <button class="explorer-text-button" id="load-more-blocks" type="button" hidden>Blocs précédents</button>
+              </footer>
+            </article>
+
+            <article class="card">
+              <header class="card-header">
+                <div class="section-title">
+                  <span class="section-index">02</span>
+                  <h2>Transactions récentes</h2>
+                  <span class="section-meta" id="explorer-transactions-meta">Chargement…</span>
+                </div>
+              </header>
+              <div class="table-scroll">
+                <table class="explorer-table explorer-transaction-table">
+                  <thead>
+                    <tr><th>IDENTIFIANT</th><th>TYPE</th><th>EXPÉDITEUR</th><th>DESTINATAIRE</th><th>MONTANT</th><th>BLOC</th></tr>
+                  </thead>
+                  <tbody id="explorer-transaction-rows"><tr><td colspan="6">Chargement des transactions…</td></tr></tbody>
+                </table>
+              </div>
+              <footer class="table-footer">
+                <span>Identifiants calculés pour l’explorateur, sans effet sur la chaîne</span>
+                <button class="explorer-text-button" id="load-more-transactions" type="button" hidden>Transactions précédentes</button>
+              </footer>
+            </article>
+          </div>
+
+          <aside class="card inspector explorer-inspector" aria-label="État public du réseau">
+            <header class="inspector-header">
+              <div><img src="/assets/panelRight.svg" alt="" /><h2>État du registre</h2></div>
+            </header>
+            <div class="selected-block">
+              <span class="eyebrow">VALIDATION LOCALE</span>
+              <div class="selected-title">
+                <h3 id="explorer-integrity-title">En attente</h3>
+                <span class="validated-pill" id="explorer-integrity-pill">—</span>
+              </div>
+              <p id="explorer-integrity-copy">L’état sera vérifié à partir de la chaîne du nœud courant.</p>
+            </div>
+            <div class="inspector-content explorer-node-content">
+              <div class="explorer-node-heading">
+                <span class="eyebrow">NŒUDS CONFIGURÉS</span>
+                <span class="section-meta" id="explorer-node-count">—</span>
+              </div>
+              <div class="explorer-node-list" id="explorer-node-list">
+                <p class="empty-node-links">Chargement des informations publiques…</p>
+              </div>
+            </div>
+            <div class="simulation-note">
+              <div><img src="/assets/flaskConical.svg" alt="" /><strong>Portée publique</strong></div>
+              <p>Les données privées des comptes et les champs non reconnus des blocs sont exclus de cet affichage.</p>
+            </div>
+          </aside>
+        </section>
+
+        <section class="exploration explorer-detail" id="explorer-detail" hidden>
+          <div class="left-column">
+            <article class="card">
+              <header class="card-header">
+                <div class="section-title"><span class="section-index">↳</span><h2 id="explorer-detail-title">Détails</h2></div>
+                <a class="explorer-text-button" href="/explorer">← Retour à l’explorateur</a>
+              </header>
+              <div class="explorer-detail-content" id="explorer-detail-content"></div>
+            </article>
+          </div>
+          <aside class="card inspector explorer-inspector">
+            <header class="inspector-header"><div><img src="/assets/panelRight.svg" alt="" /><h2>Validation</h2></div></header>
+            <div class="inspector-content" id="explorer-detail-validation">Chargement…</div>
+          </aside>
+        </section>
+      </main>
+    </div>
+    <script src="/auth-navigation.js?v=1"></script>
+    <script src="/auth.js?v=1"></script>
+    <script src="/explorer.js?v=33"></script>
+  </body>
+</html>

@@ -91,7 +91,17 @@ def test_add_transaction_creates_a_financial_block() -> None:
     assert block.data["receiver"] == "0xBob"
     assert block.data["amount"] == 99.99
     assert block.data["currency"] == "EUR"
+    assert block.data["operation"] == "transfer"
     assert blockchain.is_valid()
+
+    payment = blockchain.add_transaction(
+        sender="0xAlice",
+        receiver="0xShop",
+        amount=12.5,
+        operation="payment",
+    )
+    assert payment.data["operation"] == "payment"
+    assert payment.hash != block.hash
 
 
 def test_add_block_rejects_invalid_data() -> None:
@@ -103,6 +113,15 @@ def test_add_block_rejects_invalid_data() -> None:
 
     with pytest.raises(ValueError):
         blockchain.add_transaction(sender="alice", receiver="bob", amount=-10)
+
+    with pytest.raises(ValueError, match="type d'échange"):
+        blockchain.add_transaction(
+            sender="alice", receiver="bob", amount=10, operation="unknown"
+        )
+    with pytest.raises(ValueError, match="type d'échange"):
+        blockchain.add_transaction(
+            sender="alice", receiver="bob", amount=10, operation=[]
+        )
 
 
 # ----------------------------------------------------------------------
@@ -216,6 +235,43 @@ def test_zero_difficulty_accepts_any_block() -> None:
 
     assert block.nonce == 0
     assert blockchain.is_valid()
+
+
+def test_transaction_count_increases_mining_difficulty() -> None:
+    blockchain = Blockchain(difficulty=2)
+    one = blockchain.add_block({"type": "transaction", "amount": 1.0})
+    two = blockchain.add_block({
+        "type": "transaction_batch",
+        "transactions": [{"amount": 1.0}, {"amount": 2.0}],
+    })
+    three = blockchain.add_block({
+        "type": "transaction_batch",
+        "transactions": [{"amount": 1.0}, {"amount": 2.0}, {"amount": 3.0}],
+    })
+
+    assert one.hash.startswith("00")
+    assert two.hash.startswith("000")
+    assert three.hash.startswith("0000")
+    assert blockchain.is_valid()
+
+
+def test_difficulty_increase_preserves_legacy_blocks() -> None:
+    blockchain = Blockchain()
+    blockchain.add_transaction("Alice", "Bob", 1.0)
+    blockchain.add_transaction("Bob", "Chloe", 2.0)
+    saved_blocks = [block.to_dict() for block in blockchain.chain]
+
+    blockchain.set_difficulty(2)
+
+    assert [block.to_dict() for block in blockchain.chain] == saved_blocks
+    assert blockchain.difficulty_schedule == [(1, 0), (3, 2)]
+    next_block = blockchain.add_transaction("Chloe", "David", 3.0)
+    assert next_block.hash.startswith("00")
+    assert blockchain.is_valid()
+
+    restored = Blockchain.from_dict(blockchain.to_dict())
+    assert restored.difficulty_schedule == [(1, 0), (3, 2)]
+    assert restored.is_valid()
 
 
 def test_nonce_is_part_of_the_hashed_payload() -> None:

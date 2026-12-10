@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Administration — STRATE</title>
+    <script>
+      try {
+        const theme = localStorage.getItem("strate-theme");
+        if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+      } catch {
+        // The page remains usable when browser storage is unavailable.
+      }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css?v=37" />
+  </head>
+  <body data-admin-page="dashboard">
+    <div class="app-shell admin-shell">
+      <main class="main admin-main" data-page-title="Vue générale">
+        <section class="page-intro">
+          <div class="intro-copy">
+            <div class="title-line"><h1>Administration</h1><span class="page-number">/ VUE GÉNÉRALE</span></div>
+            <p>État du registre, activité récente et disponibilité du réseau.</p>
+          </div>
+          <div class="admin-page-actions"><button class="wallet-action" id="admin-refresh" type="button">Actualiser</button></div>
+        </section>
+        <p class="interface-feedback" id="admin-feedback" role="status" aria-live="polite"></p>
+        <section class="metrics admin-metrics" aria-label="Statistiques blockchain">
+          <article class="metric"><div class="metric-copy"><span class="metric-label">BLOCS</span><strong id="admin-block-count">—</strong><span>Blocs dans le registre</span></div></article>
+          <article class="metric"><div class="metric-copy"><span class="metric-label">TRANSACTIONS</span><strong id="admin-transaction-count">—</strong><span>Confirmées sur la chaîne</span></div></article>
+          <article class="metric"><div class="metric-copy"><span class="metric-label">ÉTAT DE LA CHAÎNE</span><strong id="admin-chain-validity" class="admin-state-value" data-state="loading">—</strong><span id="admin-chain-difficulty">Validation en attente</span></div></article>
+          <article class="metric"><div class="metric-copy"><span class="metric-label">EN ATTENTE</span><strong id="admin-pending-count">—</strong><span>Transactions dans la mempool</span></div></article>
+          <article class="metric"><div class="metric-copy"><span class="metric-label">NŒUDS SUPERVISÉS</span><strong id="admin-node-count-value">—</strong><span id="admin-network-status">Disponibilité non vérifiée</span></div></article>
+        </section>
+        <section class="admin-grid admin-dashboard-grid">
+          <article class="card admin-chain-card">
+            <header class="card-header">
+              <div class="section-title"><span class="section-index">01</span><h2>Blocs récents</h2></div>
+              <a class="explorer-text-button" href="/admin/blockchain">Tous les blocs</a>
+            </header>
+            <div class="table-scroll">
+              <table class="explorer-table"><thead><tr><th>HAUTEUR</th><th>HASH</th><th>PRÉCÉDENT</th><th>TRANSACTIONS</th><th>DIFFICULTÉ</th></tr></thead><tbody id="admin-block-rows"><tr><td colspan="5">Chargement des blocs…</td></tr></tbody></table>
+            </div>
+          </article>
+          <article class="card admin-transactions-card">
+            <header class="card-header">
+              <div class="section-title"><span class="section-index">02</span><h2>Transactions récentes</h2></div>
+              <a class="explorer-text-button" href="/admin/transactions">Toutes les transactions</a>
+            </header>
+            <div class="table-scroll">
+              <table class="explorer-table explorer-transaction-table"><thead><tr><th>IDENTIFIANT</th><th>TYPE</th><th>EXPÉDITEUR</th><th>DESTINATAIRE</th><th>MONTANT</th><th>BLOC</th></tr></thead><tbody id="admin-transaction-rows"><tr><td colspan="6">Chargement des transactions…</td></tr></tbody></table>
+            </div>
+          </article>
+          <article class="card admin-nodes-card">
+            <header class="card-header">
+              <div class="section-title"><span class="section-index">03</span><h2>Réseau et nœuds</h2><span class="section-meta" id="admin-node-count">Chargement…</span></div>
+              <a class="explorer-text-button" href="/admin/nodes">Superviser</a>
+            </header>
+            <div class="table-scroll">
+              <table class="explorer-table"><thead><tr><th>NŒUD</th><th>ÉTAT</th><th>BLOCS</th><th>VALIDATION</th><th>ADRESSE</th></tr></thead><tbody id="admin-node-rows"><tr><td colspan="5">Chargement des nœuds…</td></tr></tbody></table>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="/admin-shell.js?v=1"></script>
+    <script src="/auth-navigation.js?v=1"></script>
+    <script src="/auth.js?v=1"></script>
+    <script src="/admin-common.js?v=2"></script>
+    <script src="/admin.js?v=2"></script>
+  </body>
+</html>

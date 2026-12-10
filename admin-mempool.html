@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Mempool — Administration STRATE</title>
+    <script>
+      try {
+        const theme = localStorage.getItem("strate-theme");
+        if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css?v=37" />
+  </head>
+  <body data-admin-page="mempool">
+    <div class="app-shell admin-shell">
+      <main class="main admin-main" data-page-title="Mempool">
+        <section class="page-intro">
+          <div class="intro-copy">
+            <div class="title-line"><h1>Mempool</h1><span class="page-number">/ EN ATTENTE</span></div>
+            <p>Transactions en attente de validation et d’inclusion dans un bloc.</p>
+          </div>
+          <div class="admin-page-actions"><button class="mine-mempool-button" id="admin-mine" type="button">Miner la mempool</button><button class="wallet-action" id="admin-refresh" type="button">Actualiser</button></div>
+        </section>
+        <p class="interface-feedback" id="admin-feedback" role="status" aria-live="polite"></p>
+        <section class="metrics admin-metrics" aria-label="État de la mempool">
+          <article class="metric"><div class="metric-copy"><span class="metric-label">EN ATTENTE</span><strong id="admin-pending-count">—</strong><span>Transactions dans la mempool</span></div></article>
+          <article class="metric"><div class="metric-copy"><span class="metric-label">ÉTAT</span><strong id="admin-mempool-status" class="admin-state-value" data-state="loading" aria-live="polite">Chargement…</strong><span>État fourni par le serveur</span></div></article>
+        </section>
+        <section class="admin-grid admin-grid-single">
+          <article class="card admin-transactions-card">
+            <header class="card-header"><div class="section-title"><span class="section-index">01</span><h2>Transactions en attente</h2></div></header>
+            <div class="table-scroll">
+              <table class="explorer-table explorer-transaction-table"><thead><tr><th>TYPE</th><th>EXPÉDITEUR</th><th>DESTINATAIRE</th><th>MONTANT</th><th>ÉTAT</th></tr></thead><tbody id="admin-mempool-rows"><tr><td colspan="5">Chargement de la mempool…</td></tr></tbody></table>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="/admin-shell.js?v=1"></script>
+    <script src="/auth-navigation.js?v=1"></script>
+    <script src="/auth.js?v=1"></script>
+    <script src="/admin-common.js?v=2"></script>
+    <script src="/admin-mempool.js?v=2"></script>
+  </body>
+</html>
